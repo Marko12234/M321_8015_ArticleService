@@ -10,7 +10,7 @@ Accept: application/json
 
 ###
 
-POST {{Article_HostAddress}}/commands/AddArticle
+POST {{Article_HostAddress}}/commands/NewArticle
 Accept: application/json
 Content-Type: application/json
 
@@ -20,7 +20,7 @@ Content-Type: application/json
 
 ###
 
-POST {{Article_HostAddress}}/commands/UpdateArticle/5bcf3cad-c34d-43e4-91d6-32c6938b4cca
+POST {{Article_HostAddress}}/commands/UpdateArticle/cf75a3c9-fe04-49e4-9a65-ca68723eb317
 Accept: application/json
 Content-Type: application/json
 

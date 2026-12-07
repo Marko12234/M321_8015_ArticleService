@@ -1,39 +1,43 @@
-var builder = WebApplication.CreateBuilder(args);
+using Microsoft.EntityFrameworkCore;
 
-// Add services to the container.
-// Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
+var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddOpenApi();
+builder.Services.AddDbContext<ArticleDb>(o => o.UseInMemoryDatabase("Articles"));
 
 var app = builder.Build();
+if (app.Environment.IsDevelopment()) app.MapOpenApi();
 
-// Configure the HTTP request pipeline.
-if (app.Environment.IsDevelopment())
+app.MapPost("/api/NewArticle", async (ArticleInput input, ArticleDb db) =>
 {
-    app.MapOpenApi();
-}
+    var article = new Article { Id = Guid.NewGuid(), Title = input.Title };
+    db.Articles.Add(article);
+    await db.SaveChangesAsync();
+    return Results.Created($"/api/article/queries/GetArticleById/{article.Id}",
+        new ArticleDto(article.Id, article.Title));
+});
 
-var summaries = new[]
+app.MapPost("/api/UpdateArticle/{id:guid}", async (Guid id, ArticleInput input, ArticleDb db) =>
 {
-    "Freezing", "Bracing", "Chilly", "Cool", "Mild", "Warm", "Balmy", "Hot", "Sweltering", "Scorching"
-};
+    var article = await db.Articles.FindAsync(id);
+    if (article is null) return Results.NotFound();
 
-app.MapGet("/weatherforecast", () =>
-{
-    var forecast =  Enumerable.Range(1, 5).Select(index =>
-        new WeatherForecast
-        (
-            DateOnly.FromDateTime(DateTime.Now.AddDays(index)),
-            Random.Shared.Next(-20, 55),
-            summaries[Random.Shared.Next(summaries.Length)]
-        ))
-        .ToArray();
-    return forecast;
-})
-.WithName("GetWeatherForecast");
+    article.Title = input.Title;
+    await db.SaveChangesAsync();
+    return Results.Ok(new ArticleDto(article.Id, article.Title));
+});
 
 app.Run();
 
-record WeatherForecast(DateOnly Date, int TemperatureC, string? Summary)
+public class Article
 {
-    public int TemperatureF => 32 + (int)(TemperatureC / 0.5556);
+    public Guid Id { get; set; }
+    public string Title { get; set; } = "";
+}
+
+public record ArticleInput(string Title);
+public record ArticleDto(Guid Id, string Title);
+
+public class ArticleDb(DbContextOptions<ArticleDb> options) : DbContext(options)
+{
+    public DbSet<Article> Articles => Set<Article>();
 }
